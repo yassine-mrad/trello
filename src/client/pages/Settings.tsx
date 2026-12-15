@@ -79,7 +79,7 @@ export default function Settings() {
             Rename
           </button>
         </form>
-        {nameError && <p className="mt-2 text-sm text-st-blocked">{nameError}</p>}
+        {nameError && <p className="mt-2 text-sm text-danger">{nameError}</p>}
       </section>
 
       <section className="card p-5">

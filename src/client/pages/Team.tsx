@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { TeamMember } from '../../shared/domain';
+import { DONE_STATUS, type TeamMember } from '../../shared/domain';
 import { get } from '../lib/api';
 import { useStore } from '../lib/store';
 import { navigate } from '../lib/router';
@@ -18,7 +18,7 @@ export default function Team() {
   }, [revision, tasks.length]);
 
   const isOnline = (n: string) => online.some((o) => o.toLowerCase() === n.toLowerCase());
-  const unassigned = tasks.filter((t) => !t.assignee && t.status !== 'done').length;
+  const unassigned = tasks.filter((t) => !t.assignee && t.status !== DONE_STATUS).length;
 
   return (
     <div>
@@ -26,7 +26,7 @@ export default function Team() {
         title="Team"
         subtitle={`${members?.filter((m) => m.registered).length ?? 0} people signed in to TaskFlow · ${online.length} online now`}
       />
-      {error && <p className="mb-4 rounded-lg bg-st-blocked/10 px-3 py-2 text-sm text-st-blocked">{error}</p>}
+      {error && <p className="mb-4 rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger">{error}</p>}
       {!members ? (
         <div className="flex justify-center py-16 text-ink-3">
           <Spinner />
@@ -44,7 +44,7 @@ export default function Team() {
                 <div className="flex items-center gap-3">
                   <span className="relative">
                     <Avatar name={m.name} size="lg" />
-                    {isOnline(m.name) && <span className="absolute right-0 bottom-0 size-3 rounded-full border-2 border-surface bg-st-done" title="Online" />}
+                    {isOnline(m.name) && <span className="absolute right-0 bottom-0 size-3 rounded-full border-2 border-surface bg-st-completed" title="Online" />}
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="truncate font-medium">
@@ -58,10 +58,10 @@ export default function Team() {
                 <dl className="mt-4 grid grid-cols-3 gap-2 text-center">
                   <Stat label="Open" value={m.open} />
                   <Stat label="Done" value={m.done} />
-                  <Stat label="Overdue" value={m.overdue} tone={m.overdue ? 'text-st-blocked' : ''} />
+                  <Stat label="Overdue" value={m.overdue} tone={m.overdue ? 'text-danger' : ''} />
                 </dl>
                 <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-black/5 dark:bg-white/10" role="img" aria-label={`${pct}% of assigned tasks done`}>
-                  <div className="h-full rounded-full bg-st-done" style={{ width: `${pct}%` }} />
+                  <div className="h-full rounded-full bg-st-completed" style={{ width: `${pct}%` }} />
                 </div>
                 <div className="mt-1 text-right text-[11px] text-ink-3">{m.assigned ? `${pct}% of ${m.assigned} done` : 'No tasks assigned'}</div>
               </button>

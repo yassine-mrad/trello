@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { type Activity, PRIORITIES, PRIORITY_LABELS, STATUSES, STATUS_LABELS, type Task, type TaskInput } from '../../shared/domain';
+import { type Activity, DEFAULT_STATUS, PRIORITIES, PRIORITY_LABELS, STATUSES, STATUS_LABELS, type Task, type TaskInput } from '../../shared/domain';
 import { ApiError, get, post } from '../lib/api';
 import { useStore } from '../lib/store';
 import { fmtDateTime, timeAgo } from '../lib/format';
@@ -39,7 +39,7 @@ type Form = {
 const toForm = (t: Partial<TaskInput> | Task): Form => ({
   title: t.title ?? '',
   description: t.description ?? '',
-  status: (t.status as Task['status']) ?? 'todo',
+  status: (t.status as Task['status']) ?? DEFAULT_STATUS,
   priority: (t.priority as Task['priority']) ?? 'medium',
   assignee: t.assignee ?? '',
   category: t.category ?? '',
@@ -184,7 +184,7 @@ function TaskEditor({ open, onClose, onCreated }: { open: NonNullable<Open>; onC
           <span className="text-xs font-medium text-ink-3">{isNew ? 'New task' : `Task #${id}`}</span>
           <div className="flex items-center gap-1">
             {!isNew && (
-              <button type="button" className="btn-ghost px-2 text-st-blocked" onClick={() => setConfirmDelete(true)} title="Delete task">
+              <button type="button" className="btn-ghost px-2 text-danger" onClick={() => setConfirmDelete(true)} title="Delete task">
                 <Icon name="trash" />
                 <span className="hidden sm:inline">Delete</span>
               </button>
@@ -312,7 +312,7 @@ function TaskEditor({ open, onClose, onCreated }: { open: NonNullable<Open>; onC
             </div>
           )}
           {error && (
-            <p role="alert" className="mt-3 rounded-lg bg-st-blocked/10 px-3 py-2 text-sm text-st-blocked">
+            <p role="alert" className="mt-3 rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger">
               {error}
             </p>
           )}

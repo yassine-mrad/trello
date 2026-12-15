@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { PRIORITIES, STATUSES, USERNAME_RE } from './domain.js';
+import { DEFAULT_STATUS, PRIORITIES, STATUSES, USERNAME_RE } from './domain.js';
 
 export const usernameSchema = z
   .string()
@@ -24,7 +24,7 @@ const optionalText = (max: number) =>
 export const taskInputSchema = z.object({
   title: z.string().trim().min(1, 'Title is required').max(500, 'Title is too long (max 500)'),
   description: z.string().max(20000).nullish().transform((v) => (v && v.trim() ? v : null)),
-  status: z.enum(STATUSES).default('todo'),
+  status: z.enum(STATUSES).default(DEFAULT_STATUS),
   priority: z.enum(PRIORITIES).default('medium'),
   assignee: optionalText(80),
   category: optionalText(200),

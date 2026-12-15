@@ -12,12 +12,17 @@
   --color-ink-3: #8a8d94;
   --color-accent: #257de0;
   --color-accent-2: #1b64be;
-  /* Status palette (validated for color-vision deficiency, adjacent order). */
-  --color-st-todo: #257de0;
+  --color-danger: #ec4647;
+  /* Status palette in board order, checked with the dataviz palette validator (light + dark).
+     A few adjacent pairs are only in the colour-blind "warn" band, so a status is never shown
+     by colour alone: badges, legends and columns always carry its label. */
+  --color-st-new: #257de0;
   --color-st-in_progress: #f2a600;
-  --color-st-in_review: #6a4ce2;
-  --color-st-done: #00b894;
-  --color-st-blocked: #ec4647;
+  --color-st-dev_completed: #ee7fac;
+  --color-st-feedback: #6a4ce2;
+  --color-st-answered: #f47230;
+  --color-st-completed: #00b894;
+  --color-st-standby: #ec4647;
 }
 
 .dark {
@@ -29,11 +34,14 @@
   --color-ink-3: #7c7f86;
   --color-accent: #338ced;
   --color-accent-2: #519ced;
-  --color-st-todo: #338ced;
+  --color-danger: #eb6263;
+  --color-st-new: #338ced;
   --color-st-in_progress: #d28e05;
-  --color-st-in_review: #9887ef;
-  --color-st-done: #00a888;
-  --color-st-blocked: #eb6263;
+  --color-st-dev_completed: #e24d8b;
+  --color-st-feedback: #9887ef;
+  --color-st-answered: #e76624;
+  --color-st-completed: #00a888;
+  --color-st-standby: #eb6263;
   color-scheme: dark;
 }
 
@@ -60,7 +68,7 @@ body {
   @apply btn border border-line bg-surface text-ink hover:bg-black/3 dark:hover:bg-white/5;
 }
 @utility btn-danger {
-  @apply btn bg-st-blocked text-white hover:opacity-90;
+  @apply btn bg-danger text-white hover:opacity-90;
 }
 @utility input {
   @apply w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-3 outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/20;

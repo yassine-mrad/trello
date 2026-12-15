@@ -62,7 +62,7 @@ const PRIO_STYLE: Record<Priority, string> = {
   low: 'bg-black/5 text-ink-2 dark:bg-white/8',
   medium: 'bg-accent/10 text-accent',
   high: 'bg-[#f47230]/15 text-[#b8501a] dark:text-[#f59a6b]',
-  critical: 'bg-st-blocked text-white',
+  critical: 'bg-danger text-white',
 };
 const PRIO_ICON: Record<Priority, string> = { low: '↓', medium: '=', high: '↑', critical: '‼' };
 

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { PRIORITIES, PRIORITY_LABELS, STATUSES, STATUS_LABELS, type Stats, todayISO } from '../../shared/domain';
+import { DONE_STATUS, PRIORITIES, PRIORITY_LABELS, STATUSES, STATUS_LABELS, type Stats, todayISO } from '../../shared/domain';
 import { get } from '../lib/api';
 import { useStore } from '../lib/store';
 import { navigate } from '../lib/router';
@@ -74,19 +74,19 @@ export default function Dashboard() {
   };
 
   const s = stats;
-  const done = s?.byStatus.done ?? 0;
+  const done = s?.byStatus[DONE_STATUS] ?? 0;
   const pct = s && s.total ? Math.round((done / s.total) * 100) : 0;
   const statusData = s ? STATUSES.map((k) => ({ key: k, name: STATUS_LABELS[k], value: s.byStatus[k] })).filter((d) => d.value > 0) : [];
   const ramp = dark ? PRIORITY_RAMP.dark : PRIORITY_RAMP.light;
   const prioData = s ? PRIORITIES.map((p, i) => ({ name: PRIORITY_LABELS[p], value: s.byPriority[p], fill: ramp[i] })) : [];
-  const assigneeData = s?.byAssignee.slice(0, 12).map((a) => ({ name: a.name, Open: a.open, Done: a.done, Overdue: a.overdue })) ?? [];
+  const assigneeData = s?.byAssignee.slice(0, 12).map((a) => ({ name: a.name, Open: a.open, Completed: a.done, Overdue: a.overdue })) ?? [];
   const trendData = s?.trend.map((d) => ({ ...d, label: fmtDay(d.date) })) ?? [];
 
   const tiles: { label: string; value: number; status?: string; onClick?(): void; tone?: string }[] = s
     ? [
         { label: 'Total tasks', value: s.total, onClick: () => navigate('/tasks') },
         ...STATUSES.map((k) => ({ label: STATUS_LABELS[k], value: s.byStatus[k], status: k, onClick: () => navigate(`/tasks?status=${k}`) })),
-        { label: 'Overdue', value: s.overdue, tone: s.overdue ? 'text-st-blocked' : '', onClick: () => navigate('/tasks?due=overdue') },
+        { label: 'Overdue', value: s.overdue, tone: s.overdue ? 'text-danger' : '', onClick: () => navigate('/tasks?due=overdue') },
       ]
     : [];
 
@@ -129,19 +129,19 @@ export default function Dashboard() {
         {range !== 'all' && <span className="text-xs text-ink-3">Range applies to task creation date</span>}
       </div>
 
-      {error && <p className="mb-4 rounded-lg bg-st-blocked/10 px-3 py-2 text-sm text-st-blocked">{error}</p>}
+      {error && <p className="mb-4 rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger">{error}</p>}
       {!s ? (
         <div className="flex justify-center py-20 text-ink-3">
           <Spinner />
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-7">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-9">
             {tiles.map((t) => (
               <button key={t.label} onClick={t.onClick} className="card p-3 text-left transition hover:border-accent/50">
                 <div className="flex items-center gap-1.5 text-xs text-ink-2">
                   {t.status && <StatusDot status={t.status as never} />}
-                  {t.label === 'Overdue' && <Icon name="alert" className="size-3.5 text-st-blocked" />}
+                  {t.label === 'Overdue' && <Icon name="alert" className="size-3.5 text-danger" />}
                   {t.label}
                 </div>
                 <div className={`mt-1 text-2xl font-semibold tabular-nums ${t.tone ?? ''}`}>{t.value}</div>
@@ -157,7 +157,7 @@ export default function Dashboard() {
             </div>
           ) : (
             <div className="mt-4 grid gap-4 lg:grid-cols-3">
-              <Panel title="Completion" subtitle={`${done} of ${s.total} tasks done`}>
+              <Panel title="Completion" subtitle={`${done} of ${s.total} tasks completed`}>
                 <div className="flex h-full flex-col justify-center gap-4 py-2">
                   <div className="text-5xl font-semibold tabular-nums">
                     {pct}
@@ -224,8 +224,8 @@ export default function Dashboard() {
                       <YAxis type="category" dataKey="name" width={130} tick={{ fill: tick, fontSize: 12 }} axisLine={false} tickLine={false} />
                       <Tooltip {...tooltip} />
                       <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12, color: tick }} />
-                      <Bar dataKey="Open" stackId="a" fill="var(--color-st-todo)" stroke={dark ? '#1f1f22' : '#fff'} strokeWidth={1} isAnimationActive={false} />
-                      <Bar dataKey="Done" stackId="a" fill="var(--color-st-done)" stroke={dark ? '#1f1f22' : '#fff'} strokeWidth={1} radius={[0, 4, 4, 0]} isAnimationActive={false} />
+                      <Bar dataKey="Open" stackId="a" fill="var(--color-st-new)" stroke={dark ? '#1f1f22' : '#fff'} strokeWidth={1} isAnimationActive={false} />
+                      <Bar dataKey="Completed" stackId="a" fill="var(--color-st-completed)" stroke={dark ? '#1f1f22' : '#fff'} strokeWidth={1} radius={[0, 4, 4, 0]} isAnimationActive={false} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -237,7 +237,7 @@ export default function Dashboard() {
                     <li key={a.name} className="flex items-center gap-2 py-2">
                       <span className="min-w-0 flex-1 truncate">{a.name}</span>
                       <span className="text-xs text-ink-3 tabular-nums">{a.open} open</span>
-                      {a.overdue > 0 && <span className="chip bg-st-blocked/12 text-st-blocked">{a.overdue} overdue</span>}
+                      {a.overdue > 0 && <span className="chip bg-danger/12 text-danger">{a.overdue} overdue</span>}
                     </li>
                   ))}
                 </ul>
@@ -252,8 +252,8 @@ export default function Dashboard() {
                       <YAxis allowDecimals={false} tick={{ fill: tick, fontSize: 11 }} axisLine={false} tickLine={false} />
                       <Tooltip {...tooltip} cursor={{ stroke: tick, strokeDasharray: '3 3' }} />
                       <Legend iconType="plainline" wrapperStyle={{ fontSize: 12, color: tick }} />
-                      <Line type="monotone" dataKey="created" name="Created" stroke="var(--color-st-todo)" strokeWidth={2} dot={false} activeDot={{ r: 4 }} isAnimationActive={false} />
-                      <Line type="monotone" dataKey="completed" name="Completed" stroke="var(--color-st-done)" strokeWidth={2} strokeDasharray="5 3" dot={false} activeDot={{ r: 4 }} isAnimationActive={false} />
+                      <Line type="monotone" dataKey="created" name="Created" stroke="var(--color-st-new)" strokeWidth={2} dot={false} activeDot={{ r: 4 }} isAnimationActive={false} />
+                      <Line type="monotone" dataKey="completed" name="Completed" stroke="var(--color-st-completed)" strokeWidth={2} strokeDasharray="5 3" dot={false} activeDot={{ r: 4 }} isAnimationActive={false} />
                     </LineChart>
                   </ResponsiveContainer>
                 </div>

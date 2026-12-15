@@ -23,7 +23,7 @@ export const tasks = pgTable(
     id: serial('id').primaryKey(),
     title: text('title').notNull(),
     description: text('description'),
-    status: text('status').notNull().default('todo'),
+    status: text('status').notNull().default('new'),
     priority: text('priority').notNull().default('medium'),
     assignee: text('assignee'),
     category: text('category'),

@@ -3,7 +3,7 @@ import { and, count, desc, eq, isNotNull, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 import type { DB } from '../db/client.js';
 import { tasks, users } from '../db/schema.js';
-import { PRIORITIES, STATUSES, todayISO, type Stats, type TeamMember } from '../../shared/domain.js';
+import { DONE_STATUS, PRIORITIES, STATUSES, todayISO, type Stats, type TeamMember } from '../../shared/domain.js';
 
 const isoDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const statsQuery = z.object({
@@ -30,7 +30,7 @@ export function statsRoutes(db: DB, online: () => string[]) {
     else if (q.assignee) where.push(sql`lower(${tasks.assignee}) = lower(${q.assignee})`);
     if (q.category) where.push(eq(tasks.category, q.category));
     const w = where.length ? and(...where) : undefined;
-    const overdueExpr = sql<number>`count(*) filter (where ${tasks.dueDate} < ${today}::date and ${tasks.status} <> 'done')`.mapWith(Number);
+    const overdueExpr = sql<number>`count(*) filter (where ${tasks.dueDate} < ${today}::date and ${tasks.status} <> ${DONE_STATUS})`.mapWith(Number);
 
     const [byStatusRows, byPriorityRows, [totals], byAssigneeRows, categories, assignees] = await Promise.all([
       db.select({ k: tasks.status, n: count() }).from(tasks).where(w).groupBy(tasks.status),
@@ -40,7 +40,7 @@ export function statsRoutes(db: DB, online: () => string[]) {
         .select({
           name: sql<string>`coalesce(${tasks.assignee}, 'Unassigned')`,
           total: count(),
-          done: sql<number>`count(*) filter (where ${tasks.status} = 'done')`.mapWith(Number),
+          done: sql<number>`count(*) filter (where ${tasks.status} = ${DONE_STATUS})`.mapWith(Number),
           overdue: overdueExpr,
         })
         .from(tasks)
@@ -97,8 +97,8 @@ export function statsRoutes(db: DB, online: () => string[]) {
           name: sql<string>`min(${tasks.assignee})`,
           key: sql<string>`lower(${tasks.assignee})`,
           assigned: count(),
-          done: sql<number>`count(*) filter (where ${tasks.status} = 'done')`.mapWith(Number),
-          overdue: sql<number>`count(*) filter (where ${tasks.dueDate} < ${today}::date and ${tasks.status} <> 'done')`.mapWith(Number),
+          done: sql<number>`count(*) filter (where ${tasks.status} = ${DONE_STATUS})`.mapWith(Number),
+          overdue: sql<number>`count(*) filter (where ${tasks.dueDate} < ${today}::date and ${tasks.status} <> ${DONE_STATUS})`.mapWith(Number),
         })
         .from(tasks)
         .where(isNotNull(tasks.assignee))

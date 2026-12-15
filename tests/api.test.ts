@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'drizzle-orm';
 import { openDatabase, type Database } from '../src/server/db/client';
 import { createApp } from '../src/server/app';
-import type { Stats, Task } from '../src/shared/domain';
+import { STATUSES, type Stats, type Task } from '../src/shared/domain';
 
 interface Ctx {
   base: string;
@@ -139,7 +139,7 @@ describe('API', () => {
       task = r.body;
       expect(task).toMatchObject({
         title: 'Build login',
-        status: 'todo',
+        status: 'new',
         priority: 'medium',
         assignee: 'bob', // canonicalized to the registered username
         createdBy: 'Alice',
@@ -164,7 +164,7 @@ describe('API', () => {
       expect(r.status).toBe(200);
       expect(r.body).toMatchObject({ status: 'in_progress', priority: 'medium', assignee: 'bob', dueDate: '2026-12-20', category: 'Auth', updatedBy: 'bob', version: 2 });
       const d = (await bob.api.get(`/tasks/${task.id}`)).body;
-      expect(d.activity.map((a: { message: string }) => a.message)).toEqual(['created this task', 'moved from To Do to In Progress']);
+      expect(d.activity.map((a: { message: string }) => a.message)).toEqual(['created this task', 'moved from New to In Progress']);
       task = r.body;
     });
 
@@ -177,10 +177,10 @@ describe('API', () => {
       expect(conflict.body.details.priority).toBe('high');
     });
 
-    it('sets and clears completedAt when moving in and out of Done', async () => {
-      const done = (await bob.api.patch(`/tasks/${task.id}`, { status: 'done' })).body as Task;
+    it('sets and clears completedAt when moving in and out of Completed', async () => {
+      const done = (await bob.api.patch(`/tasks/${task.id}`, { status: 'completed' })).body as Task;
       expect(done.completedAt).not.toBeNull();
-      const reopened = (await bob.api.patch(`/tasks/${task.id}`, { status: 'in_review' })).body as Task;
+      const reopened = (await bob.api.patch(`/tasks/${task.id}`, { status: 'feedback' })).body as Task;
       expect(reopened.completedAt).toBeNull();
     });
 
@@ -196,7 +196,7 @@ describe('API', () => {
       const a = (await alice.api.get('/tasks')).body as Task[];
       const b = (await bob.api.get('/tasks')).body as Task[];
       expect(a.map((t) => t.id).sort()).toEqual(b.map((t) => t.id).sort());
-      expect(a.find((t) => t.id === task.id)?.status).toBe('in_review');
+      expect(a.find((t) => t.id === task.id)?.status).toBe('feedback');
     });
 
     it('handles simultaneous writes from several users', async () => {
@@ -208,7 +208,7 @@ describe('API', () => {
       expect(all.filter((t) => t.title.startsWith('Parallel '))).toHaveLength(20);
       // Concurrent moves of one task: all succeed (no version sent), version increments once per change.
       const target = results[0].body as Task;
-      const statuses = ['in_progress', 'in_review', 'blocked', 'done'] as const;
+      const statuses = ['in_progress', 'dev_completed', 'standby', 'completed'] as const;
       await Promise.all(statuses.map((s, i) => (i % 2 ? alice : bob).api.patch(`/tasks/${target.id}`, { status: s })));
       const final = (await alice.api.get(`/tasks/${target.id}`)).body;
       expect(final.task.version).toBe(5);
@@ -226,10 +226,10 @@ describe('API', () => {
   describe('import', () => {
     it('imports rows, skips duplicates and reports failures', async () => {
       const rows = [
-        { title: 'Imported one', status: 'done', priority: 'critical', assignee: 'alice', dueDate: '2026-12-01', category: 'Payments' },
-        { title: 'IMPORTED one!', status: 'todo' }, // duplicate of the row above (normalized)
+        { title: 'Imported one', status: 'completed', priority: 'critical', assignee: 'alice', dueDate: '2026-12-01', category: 'Payments' },
+        { title: 'IMPORTED one!', status: 'new' }, // duplicate of the row above (normalized)
         { title: 'Build login' }, // duplicate of an existing task
-        { title: '', status: 'todo' }, // invalid
+        { title: '', status: 'new' }, // invalid
         { title: 'Bad date', dueDate: '31/12/2026' }, // invalid (must be pre-normalized)
         { title: 'Imported two', createdBy: 'Jane External', priority: 'low', dueDate: '2026-12-10' },
       ];
@@ -240,7 +240,7 @@ describe('API', () => {
       expect(r.body.failed.map((f: { index: number }) => f.index)).toEqual([3, 4]);
       const all = (await bob.api.get('/tasks')).body as Task[];
       const one = all.find((t) => t.title === 'Imported one')!;
-      expect(one).toMatchObject({ assignee: 'Alice', createdBy: 'Alice', status: 'done' });
+      expect(one).toMatchObject({ assignee: 'Alice', createdBy: 'Alice', status: 'completed' });
       expect(one.completedAt).not.toBeNull();
       expect(all.find((t) => t.title === 'Imported two')?.createdBy).toBe('Jane External');
       const d = (await bob.api.get(`/tasks/${one.id}`)).body;
@@ -265,9 +265,9 @@ describe('API', () => {
       const s = (await alice.api.get(`/stats?today=${today}`)).body as Stats;
       expect(s.total).toBe(all.length);
       const count = (f: (t: Task) => boolean) => all.filter(f).length;
-      for (const st of ['todo', 'in_progress', 'in_review', 'done', 'blocked'] as const) expect(s.byStatus[st]).toBe(count((t) => t.status === st));
+      for (const st of STATUSES) expect(s.byStatus[st]).toBe(count((t) => t.status === st));
       for (const p of ['low', 'medium', 'high', 'critical'] as const) expect(s.byPriority[p]).toBe(count((t) => t.priority === p));
-      expect(s.overdue).toBe(count((t) => !!t.dueDate && t.dueDate < today && t.status !== 'done'));
+      expect(s.overdue).toBe(count((t) => !!t.dueDate && t.dueDate < today && t.status !== 'completed'));
       expect(s.overdue).toBeGreaterThan(0); // "Imported two" is due 2026-12-10
       const sumAssignee = s.byAssignee.reduce((a, b) => a + b.total, 0);
       expect(sumAssignee).toBe(all.length);
@@ -341,6 +341,32 @@ describe('persistence', () => {
       await ctx.close();
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('migrations', () => {
+  it('maps the old built-in statuses onto the spreadsheet workflow', async () => {
+    const database = await openDatabase({}); // in-memory, all migrations applied
+    try {
+      const insert = (title: string, status: string) =>
+        database.db.execute(sql`insert into tasks (title, status, created_by, updated_by) values (${title}, ${status}, 'x', 'x')`);
+      for (const s of ['todo', 'in_progress', 'in_review', 'done', 'blocked']) await insert(s, s);
+      // Re-run the data step of 0001 the way the migrator does (statements split on the breakpoint).
+      const file = fs.readFileSync(path.join(__dirname, '../drizzle/0001_workflow_statuses.sql'), 'utf8');
+      for (const stmt of file.split('--> statement-breakpoint')) await database.db.execute(sql.raw(stmt));
+      const res = await database.db.execute(sql`select title, status from tasks order by title`);
+      const rows = ((res as { rows?: unknown[] }).rows ?? res) as { title: string; status: string }[];
+      expect(Object.fromEntries(rows.map((r) => [r.title, r.status]))).toEqual({
+        todo: 'new',
+        in_progress: 'in_progress',
+        in_review: 'dev_completed',
+        done: 'completed',
+        blocked: 'standby',
+      });
+      expect(rows.every((r) => (STATUSES as readonly string[]).includes(r.status))).toBe(true);
+    } finally {
+      await database.close();
     }
   });
 });

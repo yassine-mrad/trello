@@ -149,7 +149,7 @@ function Shell() {
             <div className="min-w-0 flex-1">
               <div className="truncate text-sm font-medium">{username}</div>
               <div className="flex items-center gap-1 text-[11px] text-ink-3" title={live ? 'Receiving live updates' : 'Reconnecting… changes still sync periodically'}>
-                <span className={`size-1.5 rounded-full ${live ? 'bg-st-done' : 'bg-st-in_progress'}`} />
+                <span className={`size-1.5 rounded-full ${live ? 'bg-st-completed' : 'bg-st-in_progress'}`} />
                 {live ? `Live · ${online.length} online` : 'Reconnecting…'}
               </div>
             </div>
@@ -165,7 +165,7 @@ function Shell() {
         <header className="flex items-center gap-2 border-b border-line bg-surface px-4 py-2.5 md:hidden">
           <img src="/favicon.svg" alt="" className="size-6" />
           <span className="font-semibold">TaskFlow</span>
-          <span className={`ml-1 size-1.5 rounded-full ${live ? 'bg-st-done' : 'bg-st-in_progress'}`} title={live ? 'Live' : 'Reconnecting'} />
+          <span className={`ml-1 size-1.5 rounded-full ${live ? 'bg-st-completed' : 'bg-st-in_progress'}`} title={live ? 'Live' : 'Reconnecting'} />
           <button className="btn-ghost ml-auto p-1.5" onClick={() => setTheme(dark ? 'light' : 'dark')} aria-label="Toggle dark mode">
             <Icon name={dark ? 'sun' : 'moon'} />
           </button>

@@ -3,7 +3,7 @@
  * and the tests. Handles: unknown templates, headers not on the first row, English/French
  * header names, free-form status/priority values, Excel serial dates and dd/mm vs mm/dd dates.
  */
-import { type Priority, PRIORITIES, type Status, STATUSES, todayISO } from './domain.js';
+import { DEFAULT_STATUS, DONE_STATUS, type Priority, PRIORITIES, type Status, STATUSES, todayISO } from './domain.js';
 
 export type Cell = string | number | boolean | Date | null | undefined;
 export type FieldKey =
@@ -188,11 +188,13 @@ export function detectHeaderRow(rows: Cell[][], maxScan = 15): number {
 // ---------------------------------------------------------------- value normalization
 
 const STATUS_WORDS: [Status, string[]][] = [
-  ['done', ['done', 'completed', 'complete', 'closed', 'resolved', 'finished', 'fixed', 'delivered', 'released', 'deployed', 'shipped', 'validated', 'termine', 'terminee', 'fini', 'fait', 'clos', 'cloture', 'ferme', 'resolu', 'livre', 'valide', 'ok', 'accepted', 'verified']],
-  ['blocked', ['blocked', 'blocker', 'on hold', 'hold', 'standby', 'stand by', 'waiting', 'paused', 'stuck', 'impediment', 'bloque', 'bloquee', 'en attente', 'suspendu', 'suspended', 'cancelled', 'canceled', 'annule', 'rejected', 'wont fix', 'deferred']],
-  ['in_review', ['in review', 'review', 'reviewing', 'code review', 'qa', 'testing', 'in test', 'test', 'to test', 'to validate', 'validation', 'verify', 'verification', 'feedback', 'answered', 'dev completed', 'dev done', 'ready for qa', 'ready for test', 'en revue', 'revue', 'a tester', 'en test', 'a valider', 'recette', 'en recette', 'pending review', 'uat', 'staging']],
+  ['completed', ['done', 'completed', 'complete', 'closed', 'resolved', 'finished', 'fixed', 'delivered', 'released', 'deployed', 'shipped', 'validated', 'termine', 'terminee', 'fini', 'fait', 'clos', 'cloture', 'ferme', 'resolu', 'livre', 'valide', 'ok', 'accepted', 'verified']],
+  ['standby', ['standby', 'stand by', 'blocked', 'blocker', 'on hold', 'hold', 'waiting', 'paused', 'stuck', 'impediment', 'bloque', 'bloquee', 'en attente', 'suspendu', 'suspended', 'cancelled', 'canceled', 'annule', 'rejected', 'wont fix', 'deferred']],
+  ['answered', ['answered', 'replied', 'responded', 'repondu']],
+  ['feedback', ['feedback', 'needs feedback', 'awaiting feedback', 'retour', 'retours', 'needs info', 'need info', 'question', 'clarification']],
+  ['dev_completed', ['dev completed', 'dev complete', 'dev done', 'in review', 'review', 'reviewing', 'code review', 'qa', 'testing', 'in test', 'test', 'to test', 'to validate', 'validation', 'verify', 'verification', 'ready for qa', 'ready for test', 'en revue', 'revue', 'a tester', 'en test', 'a valider', 'recette', 'en recette', 'pending review', 'uat', 'staging']],
   ['in_progress', ['in progress', 'progress', 'doing', 'wip', 'started', 'ongoing', 'active', 'working', 'development', 'in development', 'dev', 'implementing', 'en cours', 'encours', 'en developpement', 'demarre', 'reopened', 'reopen', 'rouvert']],
-  ['todo', ['to do', 'todo', 'open', 'new', 'backlog', 'not started', 'pending', 'planned', 'ready', 'queued', 'created', 'a faire', 'nouveau', 'nouvelle', 'ouvert', 'non commence', 'planifie', 'idea', 'proposed']],
+  ['new', ['new', 'to do', 'todo', 'open', 'backlog', 'not started', 'pending', 'planned', 'ready', 'queued', 'created', 'a faire', 'nouveau', 'nouvelle', 'ouvert', 'non commence', 'planifie', 'idea', 'proposed']],
 ];
 
 export function normalizeStatus(v: Cell): Status | null {
@@ -203,7 +205,7 @@ export function normalizeStatus(v: Cell): Status | null {
   // Partial match on whole words, longest synonym first ("dev completed" before "completed").
   const all = STATUS_WORDS.flatMap(([st, ws]) => ws.map((w) => [st, w] as const)).sort((a, b) => b[1].length - a[1].length);
   for (const [status, w] of all) if (` ${s} `.includes(` ${w} `)) return status;
-  if (s === '100' || s === '100%') return 'done';
+  if (s === '100' || s === '100%') return DONE_STATUS;
   return null;
 }
 
@@ -384,7 +386,7 @@ export function prepareRows(headers: string[], data: Cell[][], opts: ImportOptio
     let status: Status | null = null;
     if (text(rawStatus)) {
       status = opts.statusOverrides?.[normalizeHeader(rawStatus)] ?? normalizeStatus(rawStatus);
-      if (!status) warnings.push(`Unknown status "${text(rawStatus)}", using ${opts.defaultStatus ?? 'todo'}`);
+      if (!status) warnings.push(`Unknown status "${text(rawStatus)}", using ${opts.defaultStatus ?? DEFAULT_STATUS}`);
     }
     const rawPriority = get(row, 'priority');
     let priority: Priority | null = null;
@@ -424,7 +426,7 @@ export function prepareRows(headers: string[], data: Cell[][], opts: ImportOptio
       task: {
         title,
         description: description ? description.slice(0, 20000) : null,
-        status: status ?? opts.defaultStatus ?? 'todo',
+        status: status ?? opts.defaultStatus ?? DEFAULT_STATUS,
         priority: priority ?? opts.defaultPriority ?? 'medium',
         assignee,
         createdBy: text(get(row, 'createdBy')).slice(0, 80) || null,

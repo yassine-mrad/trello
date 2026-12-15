@@ -136,7 +136,7 @@ const Card = memo(function Card({ task }: { task: Task }) {
       aria-roledescription="Draggable task"
       className={`cursor-grab touch-manipulation rounded-lg border bg-surface p-3 shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition hover:border-accent/50 hover:shadow-sm focus-visible:outline-2 focus-visible:outline-accent active:cursor-grabbing ${
         isDragging ? 'opacity-30' : ''
-      } ${overdue ? 'border-st-blocked/40' : 'border-line'}`}
+      } ${overdue ? 'border-danger/40' : 'border-line'}`}
     >
       <TaskCardBody task={task} />
     </article>

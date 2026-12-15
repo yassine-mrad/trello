@@ -62,7 +62,7 @@ export default function Welcome({ onSignedIn }: { onSignedIn(username: string): 
             </label>
           )}
           {error && (
-            <p role="alert" className="mt-3 text-sm text-st-blocked">
+            <p role="alert" className="mt-3 text-sm text-danger">
               {error}
             </p>
           )}

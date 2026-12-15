@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, type DragEvent } from 'react';
-import { type ImportResult, PRIORITIES, PRIORITY_LABELS, type Priority, STATUSES, STATUS_LABELS, type Status, normalizeTitle } from '../../shared/domain';
+import { DEFAULT_STATUS, type ImportResult, PRIORITIES, PRIORITY_LABELS, type Priority, STATUSES, STATUS_LABELS, type Status, normalizeTitle } from '../../shared/domain';
 import {
   type Cell,
   type DateOrder,
@@ -36,7 +36,7 @@ export default function ImportPage() {
   const [dateOrder, setDateOrder] = useState<DateOrder>('dmy');
   const [statusOverrides, setStatusOverrides] = useState<Record<string, Status>>({});
   const [priorityOverrides, setPriorityOverrides] = useState<Record<string, Priority>>({});
-  const [defaultStatus, setDefaultStatus] = useState<Status>('todo');
+  const [defaultStatus, setDefaultStatus] = useState<Status>(DEFAULT_STATUS);
   const [defaultPriority, setDefaultPriority] = useState<Priority>('medium');
   const [appendUnmapped, setAppendUnmapped] = useState(false);
   const [skipDuplicates, setSkipDuplicates] = useState(true);
@@ -180,7 +180,7 @@ export default function ImportPage() {
             {parsing ? <Spinner /> : <Icon name="file" />} {parsing ? 'Reading file…' : 'Choose a file'}
           </button>
           <input ref={input} type="file" accept={ACCEPT} className="hidden" onChange={(e) => e.target.files?.[0] && void loadFile(e.target.files[0])} />
-          {error && <p className="mt-4 rounded-lg bg-st-blocked/10 px-3 py-2 text-sm text-st-blocked">{error}</p>}
+          {error && <p className="mt-4 rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger">{error}</p>}
         </div>
       )}
 
@@ -221,13 +221,13 @@ export default function ImportPage() {
                   <label key={f.key} className="block rounded-lg border border-line p-3">
                     <span className="mb-1 flex items-center gap-2 text-sm font-medium">
                       {f.label}
-                      {f.required && <span className="text-st-blocked">*</span>}
+                      {f.required && <span className="text-danger">*</span>}
                       {col !== null && conf !== undefined && (
-                        <span className={`chip ml-auto ${conf >= 0.75 ? 'bg-st-done/15 text-ink' : 'bg-st-in_progress/15 text-ink'}`}>{conf >= 0.75 ? 'Auto-matched' : 'Best guess'}</span>
+                        <span className={`chip ml-auto ${conf >= 0.75 ? 'bg-st-completed/15 text-ink' : 'bg-st-in_progress/15 text-ink'}`}>{conf >= 0.75 ? 'Auto-matched' : 'Best guess'}</span>
                       )}
                     </span>
                     <select
-                      className={`input ${f.required && col === null ? 'border-st-blocked' : ''}`}
+                      className={`input ${f.required && col === null ? 'border-danger' : ''}`}
                       value={col ?? ''}
                       onChange={(e) => {
                         const v = e.target.value === '' ? null : Number(e.target.value);
@@ -253,7 +253,7 @@ export default function ImportPage() {
                 );
               })}
             </div>
-            {mapping.title === null && <p className="mt-3 text-sm text-st-blocked">Choose which column contains the task title.</p>}
+            {mapping.title === null && <p className="mt-3 text-sm text-danger">Choose which column contains the task title.</p>}
           </section>
 
           <ValueMapping
@@ -305,10 +305,10 @@ export default function ImportPage() {
           <section className="card overflow-hidden">
             <div className="flex flex-wrap items-center gap-2 border-b border-line p-4">
               <h2 className="mr-auto font-semibold">5. Preview</h2>
-              <span className="chip bg-st-done/15 text-ink">{valid.length} ready</span>
+              <span className="chip bg-st-completed/15 text-ink">{valid.length} ready</span>
               {dup.size > 0 && <span className="chip bg-st-in_progress/15 text-ink">{dup.size} possible duplicates</span>}
               {warnCount > 0 && <span className="chip bg-st-in_progress/15 text-ink">{warnCount} with warnings</span>}
-              {invalidCount > 0 && <span className="chip bg-st-blocked/12 text-st-blocked">{invalidCount} invalid (will be skipped)</span>}
+              {invalidCount > 0 && <span className="chip bg-danger/12 text-danger">{invalidCount} invalid (will be skipped)</span>}
             </div>
             <div className="scroll-thin max-h-[28rem] overflow-auto">
               <table className="w-full text-xs">
@@ -366,7 +366,7 @@ export default function ImportPage() {
                         <td className="max-w-40 truncate px-2 py-2">{r.task.category ?? <span className="text-ink-3">—</span>}</td>
                         <td className="max-w-64 px-2 py-2">
                           {r.errors.map((e) => (
-                            <div key={e} className="text-st-blocked">
+                            <div key={e} className="text-danger">
                               ✕ {e}
                             </div>
                           ))}
@@ -415,7 +415,7 @@ export default function ImportPage() {
       {stage === 'done' && result && (
         <div className="card p-6">
           <div className="flex items-center gap-3">
-            <div className={`rounded-full p-2 ${result.created ? 'bg-st-done/15 text-st-done' : 'bg-st-in_progress/15'}`}>
+            <div className={`rounded-full p-2 ${result.created ? 'bg-st-completed/15 text-st-completed' : 'bg-st-in_progress/15'}`}>
               <Icon name={result.created ? 'check' : 'alert'} className="size-6" />
             </div>
             <div>
@@ -425,7 +425,7 @@ export default function ImportPage() {
               </p>
             </div>
           </div>
-          {result.failed.length > 0 && <ResultList title="Failed rows" tone="text-st-blocked" items={result.failed.map((f) => ({ row: rowNo(f.index), title: f.title, note: f.error }))} />}
+          {result.failed.length > 0 && <ResultList title="Failed rows" tone="text-danger" items={result.failed.map((f) => ({ row: rowNo(f.index), title: f.title, note: f.error }))} />}
           {result.skipped.length > 0 && <ResultList title="Skipped rows" tone="text-ink-2" items={result.skipped.map((s) => ({ row: rowNo(s.index), title: s.title, note: s.reason }))} />}
           <div className="mt-6 flex flex-wrap gap-2">
             <button className="btn-primary" onClick={() => navigate('/board')}>

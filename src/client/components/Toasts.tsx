@@ -33,7 +33,7 @@ export function Toasts() {
           key={t.id}
           role={t.kind === 'error' ? 'alert' : 'status'}
           className={`animate-in pointer-events-auto flex max-w-md items-start gap-2 rounded-lg px-4 py-2.5 text-sm shadow-lg ${
-            t.kind === 'error' ? 'bg-st-blocked text-white' : 'bg-ink text-canvas'
+            t.kind === 'error' ? 'bg-danger text-white' : 'bg-ink text-canvas'
           }`}
         >
           <span aria-hidden>{t.kind === 'error' ? '⚠' : t.kind === 'success' ? '✓' : 'ℹ'}</span>

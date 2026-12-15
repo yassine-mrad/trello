@@ -9,6 +9,7 @@ import {
   type ImportResult,
   normalizeTitle,
   PRIORITY_LABELS,
+  DONE_STATUS,
   STATUS_LABELS,
   type Task,
 } from '../../shared/domain.js';
@@ -96,7 +97,7 @@ export function taskRoutes(db: DB, onChange: (kind: string, by: string, id?: num
           assignee: canon(names, input.assignee),
           createdBy: me,
           updatedBy: me,
-          completedAt: input.status === 'done' ? sql`now()` : null,
+          completedAt: input.status === DONE_STATUS ? sql`now()` : null,
         })
         .returning();
       await tx.insert(activities).values({ taskId: t.id, actor: me, kind: 'created', message: 'created this task' });
@@ -127,7 +128,7 @@ export function taskRoutes(db: DB, onChange: (kind: string, by: string, id?: num
       const completedAt =
         patch.status === undefined || patch.status === before.status
           ? undefined
-          : patch.status === 'done'
+          : patch.status === DONE_STATUS
             ? sql`now()`
             : null;
       const [after] = await tx
@@ -190,7 +191,7 @@ export function taskRoutes(db: DB, onChange: (kind: string, by: string, id?: num
         assignee: canon(names, row.assignee),
         createdBy: canon(names, row.createdBy) ?? me,
         updatedBy: me,
-        completedAt: row.status === 'done' ? new Date().toISOString() : null,
+        completedAt: row.status === DONE_STATUS ? new Date().toISOString() : null,
       });
     });
 

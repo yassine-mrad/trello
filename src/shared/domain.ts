@@ -1,12 +1,19 @@
-export const STATUSES = ['todo', 'in_progress', 'in_review', 'done', 'blocked'] as const;
+/** Workflow statuses, in board-column order (matches the team's bug-tracking spreadsheet). */
+export const STATUSES = ['new', 'in_progress', 'dev_completed', 'feedback', 'answered', 'completed', 'standby'] as const;
 export type Status = (typeof STATUSES)[number];
 export const STATUS_LABELS: Record<Status, string> = {
-  todo: 'To Do',
+  new: 'New',
   in_progress: 'In Progress',
-  in_review: 'In Review',
-  done: 'Done',
-  blocked: 'Blocked',
+  dev_completed: 'Dev Completed',
+  feedback: 'Feedback',
+  answered: 'Answered',
+  completed: 'Completed',
+  standby: 'Standby',
 };
+/** Status for new tasks. */
+export const DEFAULT_STATUS: Status = 'new';
+/** The finished status: sets completedAt and stops a task from counting as overdue. */
+export const DONE_STATUS: Status = 'completed';
 
 export const PRIORITIES = ['low', 'medium', 'high', 'critical'] as const;
 export type Priority = (typeof PRIORITIES)[number];
@@ -104,7 +111,7 @@ export function todayISO(d = new Date()): string {
 }
 
 export function isOverdue(t: Pick<Task, 'dueDate' | 'status'>, today = todayISO()): boolean {
-  return !!t.dueDate && t.status !== 'done' && t.dueDate < today;
+  return !!t.dueDate && t.status !== DONE_STATUS && t.dueDate < today;
 }
 
 export function normalizeTitle(s: string): string {

@@ -77,11 +77,17 @@ describe('header detection', () => {
 
 describe('value normalization', () => {
   it.each([
-    ['To Do', 'todo'], ['new', 'todo'], ['Backlog', 'todo'], ['À faire', 'todo'],
-    ['In Progress', 'in_progress'], ['WIP', 'in_progress'], ['en cours', 'in_progress'],
-    ['dev completed', 'in_review'], ['QA', 'in_review'], ['feedback', 'in_review'], ['In review', 'in_review'],
-    ['Done', 'done'], ['completed', 'done'], ['Terminé', 'done'], ['closed', 'done'],
-    ['Blocked', 'blocked'], ['standby', 'blocked'], ['On hold', 'blocked'], ['bloqué', 'blocked'],
+    // The exact values used in the team's spreadsheet map 1:1.
+    ['new', 'new'], ['in progress', 'in_progress'], ['dev completed', 'dev_completed'], ['feedback', 'feedback'],
+    ['answered', 'answered'], ['completed', 'completed'], ['standby', 'standby'],
+    ['Dev Completed', 'dev_completed'], ['dev_completed', 'dev_completed'], ['STANDBY', 'standby'],
+    // Common synonyms from other tools.
+    ['To Do', 'new'], ['Backlog', 'new'], ['À faire', 'new'],
+    ['WIP', 'in_progress'], ['en cours', 'in_progress'],
+    ['QA', 'dev_completed'], ['In review', 'dev_completed'],
+    ['Needs info', 'feedback'], ['Replied', 'answered'],
+    ['Done', 'completed'], ['Terminé', 'completed'], ['closed', 'completed'],
+    ['Blocked', 'standby'], ['On hold', 'standby'], ['bloqué', 'standby'],
   ])('status %s -> %s', (v, s) => expect(normalizeStatus(v)).toBe(s));
 
   it('returns null for unknown statuses', () => expect(normalizeStatus('purple')).toBeNull());
@@ -142,7 +148,7 @@ describe('workbook parsing', () => {
     const rows = prepareRows(sheets[0].headers, sheets[0].rows, { mapping, dateOrder: 'dmy' });
     expect(rows).toHaveLength(3);
     expect(rows[0].task).toMatchObject({ title: 'Write API docs', status: 'in_progress', priority: 'high', assignee: 'alice', dueDate: '2026-12-20' });
-    expect(rows[1].task).toMatchObject({ status: 'blocked', priority: 'critical', dueDate: '2026-12-01' });
+    expect(rows[1].task).toMatchObject({ status: 'standby', priority: 'critical', dueDate: '2026-12-01' });
     expect(rows[2].errors).toContain('Missing title');
   });
 
@@ -164,7 +170,7 @@ describe('workbook parsing', () => {
     expect(rows).toHaveLength(3);
     expect(rows[0].task).toMatchObject({
       title: '[iOS] Bouton "Ouvrir" à ajuster',
-      status: 'in_review',
+      status: 'dev_completed',
       priority: 'low',
       assignee: 'jane.doe',
       startDate: '2026-12-11',
@@ -172,8 +178,8 @@ describe('workbook parsing', () => {
       link: 'https://app.clickup.com/t/abc',
     });
     expect(rows[0].task.description).toContain('Estimation (h): 2');
-    expect(rows[1].task).toMatchObject({ title: 'Écran de connexion à traduire', status: 'todo', priority: 'high', assignee: null });
-    expect(rows[2].task).toMatchObject({ status: 'blocked', priority: 'critical', assignee: 'john.roe', dueDate: '2026-12-31' });
+    expect(rows[1].task).toMatchObject({ title: 'Écran de connexion à traduire', status: 'new', priority: 'high', assignee: null });
+    expect(rows[2].task).toMatchObject({ status: 'standby', priority: 'critical', assignee: 'john.roe', dueDate: '2026-12-31' });
     expect(rows[2].warnings.join()).toMatch(/Several assignees/);
   });
 
@@ -184,11 +190,11 @@ describe('workbook parsing', () => {
     const rows = prepareRows(headers, data, {
       mapping,
       dateOrder: 'dmy',
-      statusOverrides: { 'sprint ready': 'in_progress', parked: 'blocked' },
+      statusOverrides: { 'sprint ready': 'in_progress', parked: 'standby' },
       priorityOverrides: { z: 'critical' },
     });
     expect(rows[0].task.status).toBe('in_progress');
-    expect(rows[1].task.status).toBe('blocked');
+    expect(rows[1].task.status).toBe('standby');
     expect(rows[0].task.priority).toBe('critical');
     expect(rows[1].task.priority).toBe('medium');
     expect(rows[1].warnings.join()).toMatch(/Unknown priority/);
