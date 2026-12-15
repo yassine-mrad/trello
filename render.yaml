@@ -1,0 +1,21 @@
+# Render Blueprint: one free web service that serves both the API and the built React app.
+# The database is external (Neon free tier recommended) — set DATABASE_URL in the dashboard.
+services:
+  - type: web
+    name: taskflow
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_URL
+        sync: false # paste your Neon connection string when creating the service
+      - key: ADMIN_KEY
+        generateValue: true
