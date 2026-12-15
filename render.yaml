@@ -5,7 +5,7 @@ services:
     name: taskflow
     runtime: node
     plan: free
-    region: frankfurt
+    region: oregon # same region as the Neon database (aws us-west-2) to keep queries fast
     buildCommand: npm ci --include=dev && npm run build
     startCommand: npm start
     healthCheckPath: /api/health

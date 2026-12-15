@@ -112,7 +112,7 @@ As checked in December 2026. Free tiers change, so check the provider's pricing 
 
 1. **Push this folder to a GitHub (or GitLab) repository.**
 2. **Create the database on Neon**
-   - Sign up at https://neon.com, create a project (pick a region near your Render region, e.g. Frankfurt) and open **Connect**.
+   - Sign up at https://neon.com, create a project (pick the region matching your Render service region, e.g. AWS US West (Oregon) for Render "oregon") and open **Connect**.
    - Copy the **connection string**. It looks like `postgresql://user:pass@ep-xxx.eu-central-1.aws.neon.tech/neondb?sslmode=require`. The pooled or direct string both work.
 3. **Create the web service on Render**
    - Go to https://render.com → **New → Blueprint** and select your repository. Render reads `render.yaml`.
